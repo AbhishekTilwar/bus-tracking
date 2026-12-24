@@ -233,7 +233,8 @@ class _BusTrackingScreenState extends State<BusTrackingScreen>
                     ),
                     ExpandableAttributionLayer(
                       alignment: Alignment.bottomRight,
-                      expandedBuilder: (_) => const Text('Tiles © Esri'),
+                      expandedBuilder: (_) =>
+                          const Text('© OpenFreeMap © OpenStreetMap'),
                     ),
                   ],
                 ),
@@ -322,12 +323,44 @@ class _BusTrackingScreenState extends State<BusTrackingScreen>
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                loc == null
-                                    ? 'No GPS signal yet'
-                                    : 'Last updated: ${DateFormat('hh:mm:ss a').format(loc.updatedAt)}',
-                                style: Theme.of(context).textTheme.bodyMedium,
+                              Expanded(
+                                child: Text(
+                                  loc == null
+                                      ? 'No GPS signal yet'
+                                      : 'Updated: ${DateFormat('hh:mm:ss a').format(loc.updatedAt)}',
+                                  style: Theme.of(context).textTheme.bodyMedium,
+                                ),
                               ),
+                              if (_routeHistory.length > 1)
+                                TextButton.icon(
+                                  key: const Key('fit_route_button'),
+                                  onPressed: () {
+                                    final pts = _routeHistory
+                                        .map(
+                                          (p) =>
+                                              LatLng(p.latitude, p.longitude),
+                                        )
+                                        .toList(growable: false);
+                                    try {
+                                      _mapController.fitCamera(
+                                        CameraFit.coordinates(
+                                          coordinates: pts,
+                                          padding: const EdgeInsets.fromLTRB(
+                                            48,
+                                            80,
+                                            48,
+                                            170,
+                                          ),
+                                        ),
+                                      );
+                                    } catch (_) {}
+                                  },
+                                  icon: const Icon(
+                                    Icons.route_rounded,
+                                    size: 16,
+                                  ),
+                                  label: Text('1h (${_routeHistory.length})'),
+                                ),
                               TextButton.icon(
                                 onPressed: () {
                                   _mapController.move(_displayPos, 15.0);

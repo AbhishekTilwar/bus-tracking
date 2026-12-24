@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "106748719284",
+    "project_id": "bus-tracking-app-baaeb",
+    "storage_bucket": "bus-tracking-app-baaeb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:106748719284:android:d88fb96dd6c3df4205e7e1",
+        "android_client_info": {
+          "package_name": "com.montfortnagpur.parent_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "106748719284-slot4vnitdrpqfut5iofolpcu261gtnf.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAg9EHChh9wa0PMty5sT3wa2QX4bxfQVho"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "106748719284-slot4vnitdrpqfut5iofolpcu261gtnf.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

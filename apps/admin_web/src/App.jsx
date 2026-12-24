@@ -72,10 +72,11 @@ const INITIAL_PARENTS = [
 
 export default function App() {
   const [tab, setTab] = useState('overview');
+  const [buses, setBuses] = useState(INITIAL_BUSES);
   const [drivers, setDrivers] = useState(INITIAL_DRIVERS);
   const [parents, setParents] = useState(INITIAL_PARENTS);
   const [search, setSearch] = useState('');
-  const [modalType, setModalType] = useState(null); // 'driver' | 'parent' | null
+  const [modalType, setModalType] = useState(null); // 'bus' | 'driver' | 'parent' | null
   const [toast, setToast] = useState(null);
   const [busTick, setBusTick] = useState(0);
 
@@ -86,6 +87,8 @@ export default function App() {
     childName: '',
     grade: '',
     busId: 'bus_04',
+    busNumber: '',
+    route: '',
   });
 
   useEffect(() => {
@@ -99,7 +102,7 @@ export default function App() {
   };
 
   const busLabel = (busId) =>
-    INITIAL_BUSES.find((b) => b.id === busId)?.busNumber ?? busId;
+    buses.find((b) => b.id === busId)?.busNumber ?? busId;
 
   const toggleDriverAccess = (id) => {
     setDrivers((prev) =>
@@ -138,9 +141,23 @@ export default function App() {
 
   const handleAddSubmit = (e) => {
     e.preventDefault();
-    if (!form.name.trim() || !form.email.trim()) return;
 
-    if (modalType === 'driver') {
+    if (modalType === 'bus') {
+      const busNumber = form.busNumber.trim();
+      const route = form.route.trim();
+      if (!busNumber || !route) return;
+
+      setBuses((prev) => [
+        {
+          id: `bus_${Date.now()}`,
+          busNumber,
+          route,
+        },
+        ...prev,
+      ]);
+      showToast(`Bus ${busNumber} added`);
+    } else if (modalType === 'driver') {
+      if (!form.name.trim() || !form.email.trim()) return;
       setDrivers((prev) => [
         {
           id: `driver_${Date.now()}`,
@@ -155,6 +172,7 @@ export default function App() {
       ]);
       showToast(`Driver ${form.name} added & granted access`);
     } else if (modalType === 'parent') {
+      if (!form.name.trim() || !form.email.trim()) return;
       setParents((prev) => [
         {
           id: `parent_${Date.now()}`,
@@ -170,7 +188,16 @@ export default function App() {
       showToast(`Parent ${form.name} added & granted access`);
     }
 
-    setForm({ name: '', email: '', phone: '', childName: '', grade: '', busId: 'bus_04' });
+    setForm({
+      name: '',
+      email: '',
+      phone: '',
+      childName: '',
+      grade: '',
+      busId: buses[0]?.id ?? 'bus_04',
+      busNumber: '',
+      route: '',
+    });
     setModalType(null);
   };
 
@@ -204,6 +231,7 @@ export default function App() {
         <nav className="nav">
           {[
             { id: 'overview', label: 'Live Fleet & Overview', icon: MapPin },
+            { id: 'buses', label: 'School Buses', icon: Bus },
             { id: 'drivers', label: 'Driver Access', icon: Bus },
             { id: 'parents', label: 'Parent & Child Access', icon: Users },
           ].map((item) => {
@@ -253,6 +281,9 @@ export default function App() {
             </p>
           </div>
           <div style={{ display: 'flex', gap: 10 }}>
+            <button className="btn btn-ghost" onClick={() => setModalType('bus')}>
+              <Plus size={16} /> Add Bus
+            </button>
             <button className="btn btn-ghost" onClick={() => setModalType('driver')}>
               <Plus size={16} /> Grant Driver Access
             </button>
@@ -266,7 +297,7 @@ export default function App() {
           {[
             { label: 'Authorized Drivers', value: `${activeDriversCount} / ${drivers.length}`, icon: Bus, color: '#1a4fd6' },
             { label: 'Authorized Parents', value: `${activeParentsCount} / ${parents.length}`, icon: UserCheck, color: '#16a34a' },
-            { label: 'Active School Buses', value: INITIAL_BUSES.length, icon: MapPin, color: '#0284c7' },
+            { label: 'Active School Buses', value: buses.length, icon: MapPin, color: '#0284c7' },
             { label: 'Security Rules', value: 'Enforced', icon: ShieldCheck, color: '#7c3aed' },
           ].map((k, idx) => {
             const Icon = k.icon;
@@ -362,7 +393,7 @@ export default function App() {
             </motion.div>
           )}
 
-          {(tab === 'drivers' || tab === 'parents') && (
+          {(tab === 'buses' || tab === 'drivers' || tab === 'parents') && (
             <motion.div
               key={tab}
               initial={{ opacity: 0, y: 10 }}
@@ -381,7 +412,11 @@ export default function App() {
                 }}
               >
                 <h2 style={{ fontSize: 18, fontWeight: 800 }}>
-                  {tab === 'drivers' ? 'Driver Access & Bus Assignments' : 'Parent & Child Access Control'}
+                  {tab === 'buses'
+                    ? 'School Bus Fleet'
+                    : tab === 'drivers'
+                    ? 'Driver Access & Bus Assignments'
+                    : 'Parent & Child Access Control'}
                 </h2>
                 <div style={{ position: 'relative', width: 280 }}>
                   <Search
@@ -399,7 +434,33 @@ export default function App() {
               </div>
 
               <div className="table-wrap">
-                {tab === 'drivers' ? (
+                {tab === 'buses' ? (
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Bus</th>
+                        <th>Route</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {buses.map((bus) => (
+                        <tr key={bus.id}>
+                          <td>
+                            <div style={{ fontWeight: 700 }}>{bus.busNumber}</div>
+                            <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+                              ID: {bus.id}
+                            </div>
+                          </td>
+                          <td>{bus.route}</td>
+                          <td>
+                            <span className="pill pill-green">Active</span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : tab === 'drivers' ? (
                   <table>
                     <thead>
                       <tr>
@@ -425,7 +486,7 @@ export default function App() {
                               value={d.busId}
                               onChange={(e) => reassignDriverBus(d.id, e.target.value)}
                             >
-                              {INITIAL_BUSES.map((b) => (
+                              {buses.map((b) => (
                                 <option key={b.id} value={b.id}>
                                   {b.busNumber}
                                 </option>
@@ -519,7 +580,11 @@ export default function App() {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
                 <h3 style={{ fontSize: 18, fontWeight: 800 }}>
-                  {modalType === 'driver' ? 'Grant Driver App Access' : 'Grant Parent App Access'}
+                  {modalType === 'bus'
+                    ? 'Add School Bus'
+                    : modalType === 'driver'
+                    ? 'Grant Driver App Access'
+                    : 'Grant Parent App Access'}
                 </h3>
                 <button
                   type="button"
@@ -531,21 +596,42 @@ export default function App() {
               </div>
 
               <div style={{ display: 'grid', gap: 12 }}>
-                <input
-                  className="input"
-                  required
-                  placeholder={modalType === 'driver' ? 'Driver Full Name' : 'Parent Full Name'}
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                />
-                <input
-                  className="input"
-                  type="email"
-                  required
-                  placeholder="Email Address"
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                />
+                {modalType === 'bus' ? (
+                  <>
+                    <input
+                      className="input"
+                      required
+                      placeholder="Bus Number (e.g. MH-31-CB-1212)"
+                      value={form.busNumber}
+                      onChange={(e) => setForm({ ...form, busNumber: e.target.value })}
+                    />
+                    <input
+                      className="input"
+                      required
+                      placeholder="Route (e.g. Wardha Road - Montfort)"
+                      value={form.route}
+                      onChange={(e) => setForm({ ...form, route: e.target.value })}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <input
+                      className="input"
+                      required
+                      placeholder={modalType === 'driver' ? 'Driver Full Name' : 'Parent Full Name'}
+                      value={form.name}
+                      onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    />
+                    <input
+                      className="input"
+                      type="email"
+                      required
+                      placeholder="Email Address"
+                      value={form.email}
+                      onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    />
+                  </>
+                )}
                 {modalType === 'driver' ? (
                   <input
                     className="input"
@@ -553,7 +639,7 @@ export default function App() {
                     value={form.phone}
                     onChange={(e) => setForm({ ...form, phone: e.target.value })}
                   />
-                ) : (
+                ) : modalType === 'parent' ? (
                   <>
                     <input
                       className="input"
@@ -569,18 +655,20 @@ export default function App() {
                       onChange={(e) => setForm({ ...form, grade: e.target.value })}
                     />
                   </>
+                ) : null}
+                {modalType !== 'bus' && (
+                  <select
+                    className="input"
+                    value={form.busId}
+                    onChange={(e) => setForm({ ...form, busId: e.target.value })}
+                  >
+                    {buses.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.busNumber}
+                      </option>
+                    ))}
+                  </select>
                 )}
-                <select
-                  className="input"
-                  value={form.busId}
-                  onChange={(e) => setForm({ ...form, busId: e.target.value })}
-                >
-                  {INITIAL_BUSES.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.busNumber}
-                    </option>
-                  ))}
-                </select>
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
@@ -588,7 +676,8 @@ export default function App() {
                   Cancel
                 </button>
                 <button type="submit" className="btn btn-primary">
-                  <CheckCircle2 size={16} /> Save & Grant Access
+                  <CheckCircle2 size={16} />
+                  {modalType === 'bus' ? 'Save Bus' : 'Save & Grant Access'}
                 </button>
               </div>
             </motion.form>

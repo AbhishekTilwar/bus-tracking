@@ -45,7 +45,7 @@ class AppConfig {
   );
 
   factory AppConfig.fromEnvironment() {
-    const demoMode = bool.fromEnvironment('DEMO_MODE', defaultValue: true);
+    const demoMode = bool.fromEnvironment('DEMO_MODE', defaultValue: false);
     const useEmulator = bool.fromEnvironment(
       'USE_FIREBASE_EMULATOR',
       defaultValue: false,
@@ -62,7 +62,7 @@ class AppConfig {
       'AUTH_EMULATOR_PORT',
       defaultValue: 9099,
     );
-    const defaultInterval = demoMode || useEmulator ? 4 : 60;
+    const defaultInterval = demoMode || useEmulator ? 4 : 30;
     const intervalSeconds = int.fromEnvironment(
       'LOCATION_UPDATE_INTERVAL_SECONDS',
       defaultValue: defaultInterval,
@@ -77,19 +77,19 @@ class AppConfig {
     );
     const apiKey = String.fromEnvironment(
       'FIREBASE_API_KEY',
-      defaultValue: 'demo-montfort-api-key',
+      defaultValue: 'AIzaSyAg9EHChh9wa0PMty5sT3wa2QX4bxfQVho',
     );
     const appId = String.fromEnvironment(
       'FIREBASE_APP_ID',
-      defaultValue: '1:123456789012:android:montfortnagpur01',
+      defaultValue: '1:106748719284:android:d88fb96dd6c3df4205e7e1',
     );
     const senderId = String.fromEnvironment(
       'FIREBASE_MESSAGING_SENDER_ID',
-      defaultValue: '123456789012',
+      defaultValue: '106748719284',
     );
     const projectId = String.fromEnvironment(
       'FIREBASE_PROJECT_ID',
-      defaultValue: 'montfort-bus-tracker-demo',
+      defaultValue: 'bus-tracking-app-baaeb',
     );
 
     return AppConfig(

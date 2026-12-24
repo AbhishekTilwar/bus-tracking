@@ -20,6 +20,7 @@ A production-ready Flutter monorepo MVP for live school bus tracking at **Montfo
     ├── start_emulator.sh    # Detect & boot an Android AVD
     ├── run_parent.sh        # Launch unified app on Android emulator
     ├── run_demo.sh          # Launch unified app in simulated GPS Demo Mode
+    ├── build_apk.sh         # Build debug/release APK (demo, emulator, or production mode)
     └── test_all.sh          # Format, analyze, unit/widget tests, and emulator integration tests
 ```
 
@@ -66,6 +67,13 @@ A production-ready Flutter monorepo MVP for live school bus tracking at **Montfo
 - **Production Firebase Configuration:** Pass `--dart-define=DEMO_MODE=false`, `FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_MESSAGING_SENDER_ID`, and `FIREBASE_PROJECT_ID` at build time. Never commit private service account credentials.
 
 ## Release APK & Installation
+
+Build the APK with:
+```bash
+./scripts/build_apk.sh                      # Release APK (Demo GPS Mode)
+./scripts/build_apk.sh --debug --install    # Debug APK and install via adb
+./scripts/build_apk.sh --help               # All build modes and options
+```
 
 The release APK is generated at:
 - `apps/parent_app/build/app/outputs/flutter-apk/app-release.apk`

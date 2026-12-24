@@ -8,11 +8,27 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('Driver login -> Start Trip -> End Trip flow', (tester) async {
-    final config = AppConfig.fromEnvironment();
+    const config = AppConfig(
+      demoMode: true,
+      useFirebaseEmulator: false,
+      emulatorHost: '10.0.2.2',
+      firestoreEmulatorPort: 8080,
+      authEmulatorPort: 9099,
+      locationUpdateIntervalSeconds: 4,
+      staleThresholdSeconds: 180,
+      defaultSchoolId: 'montfort_nagpur',
+      firebaseApiKey: 'test',
+      firebaseAppId: 'test',
+      firebaseMessagingSenderId: 'test',
+      firebaseProjectId: 'test',
+    );
     await tester.pumpWidget(
-      MontfortDriverApp(
-        config: config,
-        skipSplash: true,
+      const MediaQuery(
+        data: MediaQueryData(disableAnimations: true),
+        child: MontfortDriverApp(
+          config: config,
+          skipSplash: true,
+        ),
       ),
     );
     await tester.pumpAndSettle();

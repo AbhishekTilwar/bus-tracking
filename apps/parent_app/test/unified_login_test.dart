@@ -10,19 +10,38 @@ void main() {
     AppRole? selectedRole;
     String? selectedId;
 
+    const demoConfig = AppConfig(
+      demoMode: true,
+      useFirebaseEmulator: false,
+      emulatorHost: '10.0.2.2',
+      firestoreEmulatorPort: 8080,
+      authEmulatorPort: 9099,
+      locationUpdateIntervalSeconds: 4,
+      staleThresholdSeconds: 180,
+      defaultSchoolId: 'montfort_nagpur',
+      firebaseApiKey: 'test',
+      firebaseAppId: 'test',
+      firebaseMessagingSenderId: 'test',
+      firebaseProjectId: 'test',
+    );
+
     await tester.pumpWidget(
-      MaterialApp(
-        theme: MontfortTheme.light(),
-        home: UnifiedLoginScreen(
-          config: AppConfig.fromEnvironment(),
-          onAuthenticated: (role, id) {
-            selectedRole = role;
-            selectedId = id;
-          },
+      MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: MaterialApp(
+          theme: MontfortTheme.light(),
+          home: UnifiedLoginScreen(
+            config: demoConfig,
+            onAuthenticated: (role, id) {
+              selectedRole = role;
+              selectedId = id;
+            },
+          ),
         ),
       ),
     );
 
+    expect(find.byType(MontfortMapLoginBackdrop), findsOneWidget);
     expect(find.byKey(const Key('parent_login_button')), findsOneWidget);
 
     await tester.tap(find.text('Driver'));

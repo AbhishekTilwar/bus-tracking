@@ -1,4 +1,5 @@
 import 'package:bus_tracking_core/bus_tracking_core.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
@@ -20,13 +21,25 @@ class UnifiedLoginScreen extends StatefulWidget {
 
 class _UnifiedLoginScreenState extends State<UnifiedLoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController(
-    text: 'parent@montfortnagpur.edu.in',
-  );
-  final _passwordController = TextEditingController(text: 'Montfort@123');
+  late final TextEditingController _emailController;
+  late final TextEditingController _passwordController;
   AppRole _role = AppRole.parent;
   bool _submitting = false;
   String? _error;
+
+  bool get _isDemo =>
+      widget.config.demoMode && !widget.config.useFirebaseEmulator;
+
+  @override
+  void initState() {
+    super.initState();
+    _emailController = TextEditingController(
+      text: _isDemo ? 'parent@montfortnagpur.edu.in' : '',
+    );
+    _passwordController = TextEditingController(
+      text: _isDemo ? 'Montfort@123' : '',
+    );
+  }
 
   @override
   void dispose() {
@@ -40,9 +53,11 @@ class _UnifiedLoginScreenState extends State<UnifiedLoginScreen> {
     setState(() {
       _role = role;
       _error = null;
-      _emailController.text = role == AppRole.parent
-          ? 'parent@montfortnagpur.edu.in'
-          : 'driver@montfortnagpur.edu.in';
+      if (_isDemo) {
+        _emailController.text = role == AppRole.parent
+            ? 'parent@montfortnagpur.edu.in'
+            : 'driver@montfortnagpur.edu.in';
+      }
     });
   }
 
@@ -54,7 +69,7 @@ class _UnifiedLoginScreenState extends State<UnifiedLoginScreen> {
     });
 
     try {
-      if (widget.config.demoMode && !widget.config.useFirebaseEmulator) {
+      if (_isDemo) {
         widget.onAuthenticated(
           _role,
           _role == AppRole.parent
@@ -72,6 +87,35 @@ class _UnifiedLoginScreenState extends State<UnifiedLoginScreen> {
       if (uid == null) {
         throw Exception('Authentication failed. Please try again.');
       }
+
+      final db = FirebaseFirestore.instance;
+      final schoolId = widget.config.defaultSchoolId;
+      final targetPath = _role == AppRole.parent
+          ? FirestorePaths.parent(schoolId, uid)
+          : FirestorePaths.driver(schoolId, uid);
+      final otherPath = _role == AppRole.parent
+          ? FirestorePaths.driver(schoolId, uid)
+          : FirestorePaths.parent(schoolId, uid);
+
+      final targetDoc = await db.doc(targetPath).get();
+      if (!targetDoc.exists) {
+        final otherDoc = await db.doc(otherPath).get();
+        await FirebaseAuth.instance.signOut();
+        if (otherDoc.exists) {
+          final actualRole = _role == AppRole.parent ? 'Driver' : 'Parent';
+          setState(
+            () => _error =
+                'This account is registered as a $actualRole. Switch to the $actualRole tab to sign in.',
+          );
+          return;
+        }
+        setState(
+          () => _error =
+              'No ${_role == AppRole.parent ? 'parent' : 'driver'} profile is linked to this account yet. Please contact Montfort School Transport Office.',
+        );
+        return;
+      }
+
       widget.onAuthenticated(_role, uid);
     } on FirebaseAuthException catch (e) {
       setState(
@@ -86,158 +130,247 @@ class _UnifiedLoginScreenState extends State<UnifiedLoginScreen> {
     }
   }
 
+  Future<void> _forgotPassword() async {
+    if (_isDemo) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Password reset is disabled in Demo Mode. Sign in directly.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final email = _emailController.text.trim();
+    if (email.isEmpty) {
+      setState(
+        () => _error = 'Enter your email address first to reset your password.',
+      );
+      return;
+    }
+
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Password reset email sent to $email.')),
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      setState(
+        () => _error = e.message ?? 'Could not send password reset email.',
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isParent = _role == AppRole.parent;
-    final demo = widget.config.demoMode && !widget.config.useFirebaseEmulator;
 
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
-            child: CustomScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              slivers: [
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 28, 20, 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const Center(
-                          child: MontfortLogo(size: 68, showLabel: true),
-                        ),
-                        const SizedBox(height: 24),
-                        const Text(
-                          'Welcome back',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        const Text(
-                          'Sign in to continue',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: MontfortColors.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(height: 22),
-                        _RoleSelector(
-                          selectedRole: _role,
-                          onSelected: _selectRole,
-                        ),
-                        const SizedBox(height: 18),
-                        Form(
-                          key: _formKey,
-                          child: AutofillGroup(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                _LabeledField(
-                                  label: 'Email address',
-                                  controller: _emailController,
-                                  hint: isParent
-                                      ? 'parent@example.com'
-                                      : 'driver@example.com',
-                                  keyboardType: TextInputType.emailAddress,
-                                  autofillHints: const [AutofillHints.email],
-                                  validator: (value) {
-                                    if (value == null || value.trim().isEmpty) {
-                                      return 'Enter your email address.';
-                                    }
-                                    return null;
-                                  },
+      backgroundColor: const Color(0xFFF6F1E7),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          const MontfortMapLoginBackdrop(),
+          SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: CustomScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  slivers: [
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const SizedBox(height: 12),
+                            const Center(
+                              child: MontfortLogo(size: 76, showLabel: true),
+                            ),
+                            const Spacer(),
+                            const SizedBox(height: 20),
+                            Container(
+                              padding: const EdgeInsets.fromLTRB(
+                                20,
+                                22,
+                                20,
+                                18,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.92),
+                                borderRadius: BorderRadius.circular(24),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.95),
+                                  width: 1.2,
                                 ),
-                                const SizedBox(height: 14),
-                                _LabeledField(
-                                  label: 'Password',
-                                  controller: _passwordController,
-                                  hint: 'Enter your password',
-                                  obscure: true,
-                                  autofillHints: const [AutofillHints.password],
-                                  validator: (value) {
-                                    if (value == null || value.isEmpty) {
-                                      return 'Enter your password.';
-                                    }
-                                    return null;
-                                  },
-                                  onSubmitted: (_) => _signIn(),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        if (_error != null) ...[
-                          const SizedBox(height: 12),
-                          Text(
-                            _error!,
-                            style: const TextStyle(
-                              color: MontfortColors.dangerRed,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 16),
-                        SizedBox(
-                          height: 56,
-                          child: ElevatedButton(
-                            key: Key(
-                              isParent
-                                  ? 'parent_login_button'
-                                  : 'driver_login_button',
-                            ),
-                            onPressed: _submitting ? null : _signIn,
-                            child: _submitting
-                                ? const SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: MontfortColors.deepRoyal.withValues(
+                                      alpha: 0.10,
                                     ),
-                                  )
-                                : Text(
-                                    demo ? 'Continue in Demo Mode' : 'Sign In',
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w700,
+                                    blurRadius: 28,
+                                    offset: const Offset(0, 12),
+                                  ),
+                                ],
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  const Text(
+                                    'Welcome back',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w800,
+                                      color: MontfortColors.textPrimary,
                                     ),
                                   ),
-                          ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    _isDemo
+                                        ? 'Demo mode active — live simulation'
+                                        : 'Sign in with your Montfort account',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: MontfortColors.textSecondary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 18),
+                                  _RoleSelector(
+                                    selectedRole: _role,
+                                    onSelected: _selectRole,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Form(
+                                    key: _formKey,
+                                    child: AutofillGroup(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          _LabeledField(
+                                            label: 'Email address',
+                                            controller: _emailController,
+                                            hint: isParent
+                                                ? 'parent@montfortnagpur.edu.in'
+                                                : 'driver@montfortnagpur.edu.in',
+                                            keyboardType:
+                                                TextInputType.emailAddress,
+                                            autofillHints: const [
+                                              AutofillHints.email,
+                                            ],
+                                            validator: (value) {
+                                              if (value == null ||
+                                                  value.trim().isEmpty) {
+                                                return 'Enter your email address.';
+                                              }
+                                              return null;
+                                            },
+                                          ),
+                                          const SizedBox(height: 14),
+                                          _LabeledField(
+                                            label: 'Password',
+                                            controller: _passwordController,
+                                            hint: 'Enter your password',
+                                            obscure: true,
+                                            autofillHints: const [
+                                              AutofillHints.password,
+                                            ],
+                                            validator: (value) {
+                                              if (value == null ||
+                                                  value.isEmpty) {
+                                                return 'Enter your password.';
+                                              }
+                                              return null;
+                                            },
+                                            onSubmitted: (_) => _signIn(),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  if (_error != null) ...[
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      _error!,
+                                      style: const TextStyle(
+                                        color: MontfortColors.dangerRed,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ],
+                                  const SizedBox(height: 16),
+                                  SizedBox(
+                                    height: 54,
+                                    child: ElevatedButton(
+                                      key: Key(
+                                        isParent
+                                            ? 'parent_login_button'
+                                            : 'driver_login_button',
+                                      ),
+                                      onPressed: _submitting ? null : _signIn,
+                                      child: _submitting
+                                          ? const SizedBox(
+                                              width: 22,
+                                              height: 22,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                color: Colors.white,
+                                              ),
+                                            )
+                                          : Text(
+                                              _isDemo
+                                                  ? 'Continue in Demo Mode'
+                                                  : 'Sign In',
+                                              style: const TextStyle(
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Center(
+                                    child: TextButton(
+                                      onPressed: _submitting
+                                          ? null
+                                          : _forgotPassword,
+                                      child: const Text('Forgot password?'),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              isParent
+                                  ? 'Parent access: track your child’s assigned bus.'
+                                  : 'Driver access: start and end bus trips.',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: MontfortColors.textSecondary,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 4),
-                        Center(
-                          child: TextButton(
-                            onPressed: () {},
-                            child: const Text('Forgot password?'),
-                          ),
-                        ),
-                        const Spacer(),
-                        Text(
-                          isParent
-                              ? 'Parent access: track your child’s assigned bus.'
-                              : 'Driver access: start and end bus trips.',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: MontfortColors.textSecondary,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -357,6 +490,8 @@ class _LabeledFieldState extends State<_LabeledField> {
           onFieldSubmitted: widget.onSubmitted,
           autovalidateMode: AutovalidateMode.onUserInteraction,
           decoration: InputDecoration(
+            filled: true,
+            fillColor: Colors.white,
             hintText: widget.hint,
             suffixIcon: widget.obscure
                 ? IconButton(
