@@ -190,163 +190,171 @@ class _UnifiedLoginScreenState extends State<UnifiedLoginScreen> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             const SizedBox(height: 12),
-                            const Center(
-                              child: MontfortLogo(size: 76, showLabel: true),
+                            const MotionEntrance(
+                              offsetY: -12,
+                              child: Center(
+                                child: MontfortLogo(size: 76, showLabel: true),
+                              ),
                             ),
                             const Spacer(),
                             const SizedBox(height: 20),
-                            Container(
-                              padding: const EdgeInsets.fromLTRB(
-                                20,
-                                22,
-                                20,
-                                18,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.92),
-                                borderRadius: BorderRadius.circular(24),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.95),
-                                  width: 1.2,
+                            MotionEntrance(
+                              delay: const Duration(milliseconds: 110),
+                              offsetY: 22,
+                              child: Container(
+                                padding: const EdgeInsets.fromLTRB(
+                                  20,
+                                  22,
+                                  20,
+                                  18,
                                 ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: MontfortColors.deepRoyal.withValues(
-                                      alpha: 0.10,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.92),
+                                  borderRadius: BorderRadius.circular(24),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.95),
+                                    width: 1.2,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: MontfortColors.deepRoyal
+                                          .withValues(alpha: 0.10),
+                                      blurRadius: 28,
+                                      offset: const Offset(0, 12),
                                     ),
-                                    blurRadius: 28,
-                                    offset: const Offset(0, 12),
-                                  ),
-                                ],
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  const Text(
-                                    'Welcome back',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.w800,
-                                      color: MontfortColors.textPrimary,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    _isDemo
-                                        ? 'Demo mode active — live simulation'
-                                        : 'Sign in with your Montfort account',
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      color: MontfortColors.textSecondary,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 18),
-                                  _RoleSelector(
-                                    selectedRole: _role,
-                                    onSelected: _selectRole,
-                                  ),
-                                  const SizedBox(height: 16),
-                                  Form(
-                                    key: _formKey,
-                                    child: AutofillGroup(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.stretch,
-                                        children: [
-                                          _LabeledField(
-                                            label: 'Email address',
-                                            controller: _emailController,
-                                            hint: isParent
-                                                ? 'parent@montfortnagpur.edu.in'
-                                                : 'driver@montfortnagpur.edu.in',
-                                            keyboardType:
-                                                TextInputType.emailAddress,
-                                            autofillHints: const [
-                                              AutofillHints.email,
-                                            ],
-                                            validator: (value) {
-                                              if (value == null ||
-                                                  value.trim().isEmpty) {
-                                                return 'Enter your email address.';
-                                              }
-                                              return null;
-                                            },
-                                          ),
-                                          const SizedBox(height: 14),
-                                          _LabeledField(
-                                            label: 'Password',
-                                            controller: _passwordController,
-                                            hint: 'Enter your password',
-                                            obscure: true,
-                                            autofillHints: const [
-                                              AutofillHints.password,
-                                            ],
-                                            validator: (value) {
-                                              if (value == null ||
-                                                  value.isEmpty) {
-                                                return 'Enter your password.';
-                                              }
-                                              return null;
-                                            },
-                                            onSubmitted: (_) => _signIn(),
-                                          ),
-                                        ],
+                                  ],
+                                ),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    const Text(
+                                      'Welcome back',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.w800,
+                                        color: MontfortColors.textPrimary,
                                       ),
                                     ),
-                                  ),
-                                  if (_error != null) ...[
-                                    const SizedBox(height: 12),
+                                    const SizedBox(height: 4),
                                     Text(
-                                      _error!,
+                                      _isDemo
+                                          ? 'Demo mode active — live simulation'
+                                          : 'Sign in with your Montfort account',
+                                      textAlign: TextAlign.center,
                                       style: const TextStyle(
-                                        color: MontfortColors.dangerRed,
-                                        fontWeight: FontWeight.w600,
                                         fontSize: 13,
+                                        color: MontfortColors.textSecondary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 18),
+                                    _RoleSelector(
+                                      selectedRole: _role,
+                                      onSelected: _selectRole,
+                                    ),
+                                    const SizedBox(height: 16),
+                                    Form(
+                                      key: _formKey,
+                                      child: AutofillGroup(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: [
+                                            _LabeledField(
+                                              label: 'Email address',
+                                              controller: _emailController,
+                                              hint: isParent
+                                                  ? 'parent@montfortnagpur.edu.in'
+                                                  : 'driver@montfortnagpur.edu.in',
+                                              keyboardType:
+                                                  TextInputType.emailAddress,
+                                              autofillHints: const [
+                                                AutofillHints.email,
+                                              ],
+                                              validator: (value) {
+                                                if (value == null ||
+                                                    value.trim().isEmpty) {
+                                                  return 'Enter your email address.';
+                                                }
+                                                return null;
+                                              },
+                                            ),
+                                            const SizedBox(height: 14),
+                                            _LabeledField(
+                                              label: 'Password',
+                                              controller: _passwordController,
+                                              hint: 'Enter your password',
+                                              obscure: true,
+                                              autofillHints: const [
+                                                AutofillHints.password,
+                                              ],
+                                              validator: (value) {
+                                                if (value == null ||
+                                                    value.isEmpty) {
+                                                  return 'Enter your password.';
+                                                }
+                                                return null;
+                                              },
+                                              onSubmitted: (_) => _signIn(),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    if (_error != null) ...[
+                                      const SizedBox(height: 12),
+                                      Text(
+                                        _error!,
+                                        style: const TextStyle(
+                                          color: MontfortColors.dangerRed,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ],
+                                    const SizedBox(height: 16),
+                                    SizedBox(
+                                      height: 54,
+                                      child: ElevatedButton(
+                                        key: Key(
+                                          isParent
+                                              ? 'parent_login_button'
+                                              : 'driver_login_button',
+                                        ),
+                                        onPressed: _submitting ? null : _signIn,
+                                        child: _submitting
+                                            ? const SizedBox(
+                                                width: 22,
+                                                height: 22,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                      color: Colors.white,
+                                                    ),
+                                              )
+                                            : Text(
+                                                _isDemo
+                                                    ? 'Continue in Demo Mode'
+                                                    : 'Sign In',
+                                                style: const TextStyle(
+                                                  fontSize: 16,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Center(
+                                      child: TextButton(
+                                        onPressed: _submitting
+                                            ? null
+                                            : _forgotPassword,
+                                        child: const Text('Forgot password?'),
                                       ),
                                     ),
                                   ],
-                                  const SizedBox(height: 16),
-                                  SizedBox(
-                                    height: 54,
-                                    child: ElevatedButton(
-                                      key: Key(
-                                        isParent
-                                            ? 'parent_login_button'
-                                            : 'driver_login_button',
-                                      ),
-                                      onPressed: _submitting ? null : _signIn,
-                                      child: _submitting
-                                          ? const SizedBox(
-                                              width: 22,
-                                              height: 22,
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2,
-                                                color: Colors.white,
-                                              ),
-                                            )
-                                          : Text(
-                                              _isDemo
-                                                  ? 'Continue in Demo Mode'
-                                                  : 'Sign In',
-                                              style: const TextStyle(
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Center(
-                                    child: TextButton(
-                                      onPressed: _submitting
-                                          ? null
-                                          : _forgotPassword,
-                                      child: const Text('Forgot password?'),
-                                    ),
-                                  ),
-                                ],
+                                ),
                               ),
                             ),
                             const SizedBox(height: 12),

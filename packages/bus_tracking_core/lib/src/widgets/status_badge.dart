@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/montfort_theme.dart';
+import 'motion_widgets.dart';
 
 enum StatusTone { success, warning, danger, info, neutral }
 
@@ -10,11 +11,13 @@ class StatusBadge extends StatelessWidget {
     required this.label,
     required this.tone,
     this.icon,
+    this.pulse = false,
   });
 
   final String label;
   final StatusTone tone;
   final IconData? icon;
+  final bool pulse;
 
   Color get _fg {
     switch (tone) {
@@ -33,6 +36,12 @@ class StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dot = Container(
+      width: 8,
+      height: 8,
+      decoration: BoxDecoration(color: _fg, shape: BoxShape.circle),
+    );
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
@@ -47,11 +56,9 @@ class StatusBadge extends StatelessWidget {
             Icon(icon, size: 15, color: _fg),
             const SizedBox(width: 6),
           ] else ...[
-            Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(color: _fg, shape: BoxShape.circle),
-            ),
+            pulse && tone == StatusTone.success
+                ? AnimatedPulseBeacon(color: _fg, size: 16, child: dot)
+                : dot,
             const SizedBox(width: 6),
           ],
           Text(

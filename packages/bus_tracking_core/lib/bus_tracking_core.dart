@@ -18,5 +18,6 @@ export 'src/repositories/offline_location_queue.dart';
 export 'src/theme/montfort_theme.dart';
 export 'src/widgets/montfort_logo.dart';
 export 'src/widgets/montfort_splash_screen.dart';
+export 'src/widgets/motion_widgets.dart';
 export 'src/widgets/state_views.dart';
 export 'src/widgets/status_badge.dart';

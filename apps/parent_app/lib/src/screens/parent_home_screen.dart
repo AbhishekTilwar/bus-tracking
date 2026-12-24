@@ -198,14 +198,17 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                         ),
                       ),
                     ),
-                  _buildWelcomeHeader(),
+                  MotionEntrance(child: _buildWelcomeHeader()),
                   const SizedBox(height: 18),
-                  for (final assignment in _assignments) ...[
-                    _ChildBusCard(
-                      assignment: assignment,
-                      repository: widget.repository,
-                      schoolId: widget.schoolId,
-                      staleThreshold: widget.staleThreshold,
+                  for (var i = 0; i < _assignments.length; i++) ...[
+                    MotionEntrance(
+                      delay: Duration(milliseconds: 90 * (i + 1)),
+                      child: _ChildBusCard(
+                        assignment: _assignments[i],
+                        repository: widget.repository,
+                        schoolId: widget.schoolId,
+                        staleThreshold: widget.staleThreshold,
+                      ),
                     ),
                     const SizedBox(height: 16),
                   ],
@@ -353,7 +356,15 @@ class _ChildBusCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    StatusBadge(label: statusLabel, tone: statusTone),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 260),
+                      child: StatusBadge(
+                        key: ValueKey('$statusLabel-$statusTone'),
+                        label: statusLabel,
+                        tone: statusTone,
+                        pulse: isLive,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 16),

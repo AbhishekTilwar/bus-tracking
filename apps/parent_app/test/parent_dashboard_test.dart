@@ -10,16 +10,19 @@ void main() {
       final repo = DemoBusTrackingRepository(autoSimulateRoute: false);
 
       await tester.pumpWidget(
-        MaterialApp(
-          theme: MontfortTheme.light(),
-          home: ParentHomeScreen(
-            repository: repo,
-            schoolId: DemoBusTrackingRepository.demoSchoolId,
-            parentId: DemoBusTrackingRepository.demoParentId,
-            staleThreshold: const Duration(minutes: 3),
-            isDemoMode: true,
-            onSignOut: () {},
-            enableConnectivityListener: false,
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: MaterialApp(
+            theme: MontfortTheme.light(),
+            home: ParentHomeScreen(
+              repository: repo,
+              schoolId: DemoBusTrackingRepository.demoSchoolId,
+              parentId: DemoBusTrackingRepository.demoParentId,
+              staleThreshold: const Duration(minutes: 3),
+              isDemoMode: true,
+              onSignOut: () {},
+              enableConnectivityListener: false,
+            ),
           ),
         ),
       );
@@ -52,16 +55,19 @@ void main() {
     );
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: MontfortTheme.light(),
-        home: ParentHomeScreen(
-          repository: repo,
-          schoolId: DemoBusTrackingRepository.demoSchoolId,
-          parentId: DemoBusTrackingRepository.demoParentId,
-          staleThreshold: const Duration(minutes: 3),
-          isDemoMode: true,
-          onSignOut: () {},
-          enableConnectivityListener: false,
+      MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: MaterialApp(
+          theme: MontfortTheme.light(),
+          home: ParentHomeScreen(
+            repository: repo,
+            schoolId: DemoBusTrackingRepository.demoSchoolId,
+            parentId: DemoBusTrackingRepository.demoParentId,
+            staleThreshold: const Duration(minutes: 3),
+            isDemoMode: true,
+            onSignOut: () {},
+            enableConnectivityListener: false,
+          ),
         ),
       ),
     );

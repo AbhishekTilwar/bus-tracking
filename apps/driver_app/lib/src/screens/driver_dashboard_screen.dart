@@ -102,9 +102,12 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _buildBusHeaderCard(c),
+                    MotionEntrance(child: _buildBusHeaderCard(c)),
                     const SizedBox(height: 16),
-                    _buildTelemetryGrid(c),
+                    MotionEntrance(
+                      delay: const Duration(milliseconds: 90),
+                      child: _buildTelemetryGrid(c),
+                    ),
                     if (c.errorMessage != null) ...[
                       const SizedBox(height: 16),
                       _buildBanner(
@@ -124,7 +127,10 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
                       ),
                     ],
                     const SizedBox(height: 24),
-                    _buildActionButtons(c),
+                    MotionEntrance(
+                      delay: const Duration(milliseconds: 160),
+                      child: _buildActionButtons(c),
+                    ),
                   ],
                 ),
               ),
@@ -229,7 +235,11 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: StatusBadge(label: statusLabel, tone: statusTone),
+                child: StatusBadge(
+                  label: statusLabel,
+                  tone: statusTone,
+                  pulse: isLive,
+                ),
               ),
             ],
           ),

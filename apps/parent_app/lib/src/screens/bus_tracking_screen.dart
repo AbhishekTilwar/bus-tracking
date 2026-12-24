@@ -166,6 +166,7 @@ class _BusTrackingScreenState extends State<BusTrackingScreen>
                   : isStale
                   ? StatusTone.warning
                   : StatusTone.success,
+              pulse: !isOffline && !isStale,
             ),
           ),
         ],
@@ -222,8 +223,8 @@ class _BusTrackingScreenState extends State<BusTrackingScreen>
                         if (loc != null)
                           Marker(
                             point: _displayPos,
-                            width: 56,
-                            height: 56,
+                            width: 72,
+                            height: 72,
                             child: _BusMarker(
                               busNumber: widget.assignment.bus.busNumber,
                               isLive: !isOffline && !isStale,
@@ -286,94 +287,102 @@ class _BusTrackingScreenState extends State<BusTrackingScreen>
                   left: 16,
                   right: 16,
                   bottom: 20,
-                  child: Card(
-                    elevation: 4,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.directions_bus_rounded,
-                                color: MontfortColors.royalBlue,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  widget.assignment.bus.busNumber,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 16,
+                  child: MotionEntrance(
+                    offsetY: 28,
+                    child: Card(
+                      elevation: 6,
+                      shadowColor: MontfortColors.deepRoyal.withValues(
+                        alpha: 0.14,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.directions_bus_rounded,
+                                  color: MontfortColors.royalBlue,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    widget.assignment.bus.busNumber,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 16,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              if (loc != null)
-                                Text(
-                                  '${loc.speed.toStringAsFixed(0)} km/h',
-                                  style: const TextStyle(
-                                    color: MontfortColors.royalBlue,
-                                    fontWeight: FontWeight.w700,
+                                if (loc != null)
+                                  Text(
+                                    '${loc.speed.toStringAsFixed(0)} km/h',
+                                    style: const TextStyle(
+                                      color: MontfortColors.royalBlue,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    loc == null
+                                        ? 'No GPS signal yet'
+                                        : 'Updated: ${DateFormat('hh:mm:ss a').format(loc.updatedAt)}',
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodyMedium,
                                   ),
                                 ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  loc == null
-                                      ? 'No GPS signal yet'
-                                      : 'Updated: ${DateFormat('hh:mm:ss a').format(loc.updatedAt)}',
-                                  style: Theme.of(context).textTheme.bodyMedium,
-                                ),
-                              ),
-                              if (_routeHistory.length > 1)
-                                TextButton.icon(
-                                  key: const Key('fit_route_button'),
-                                  onPressed: () {
-                                    final pts = _routeHistory
-                                        .map(
-                                          (p) =>
-                                              LatLng(p.latitude, p.longitude),
-                                        )
-                                        .toList(growable: false);
-                                    try {
-                                      _mapController.fitCamera(
-                                        CameraFit.coordinates(
-                                          coordinates: pts,
-                                          padding: const EdgeInsets.fromLTRB(
-                                            48,
-                                            80,
-                                            48,
-                                            170,
+                                if (_routeHistory.length > 1)
+                                  TextButton.icon(
+                                    key: const Key('fit_route_button'),
+                                    onPressed: () {
+                                      final pts = _routeHistory
+                                          .map(
+                                            (p) =>
+                                                LatLng(p.latitude, p.longitude),
+                                          )
+                                          .toList(growable: false);
+                                      try {
+                                        _mapController.fitCamera(
+                                          CameraFit.coordinates(
+                                            coordinates: pts,
+                                            padding: const EdgeInsets.fromLTRB(
+                                              48,
+                                              80,
+                                              48,
+                                              170,
+                                            ),
                                           ),
-                                        ),
-                                      );
-                                    } catch (_) {}
+                                        );
+                                      } catch (_) {}
+                                    },
+                                    icon: const Icon(
+                                      Icons.route_rounded,
+                                      size: 16,
+                                    ),
+                                    label: Text('1h (${_routeHistory.length})'),
+                                  ),
+                                TextButton.icon(
+                                  onPressed: () {
+                                    _mapController.move(_displayPos, 15.0);
                                   },
                                   icon: const Icon(
-                                    Icons.route_rounded,
+                                    Icons.my_location_rounded,
                                     size: 16,
                                   ),
-                                  label: Text('1h (${_routeHistory.length})'),
+                                  label: const Text('Center'),
                                 ),
-                              TextButton.icon(
-                                onPressed: () {
-                                  _mapController.move(_displayPos, 15.0);
-                                },
-                                icon: const Icon(
-                                  Icons.my_location_rounded,
-                                  size: 16,
-                                ),
-                                label: const Text('Center'),
-                              ),
-                            ],
-                          ),
-                        ],
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -392,14 +401,20 @@ class _BusMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final badge = Container(
+      width: 48,
+      height: 48,
       decoration: BoxDecoration(
         color: isLive ? MontfortColors.royalBlue : MontfortColors.textSecondary,
         shape: BoxShape.circle,
         border: Border.all(color: Colors.white, width: 3),
         boxShadow: [
           BoxShadow(
-            color: MontfortColors.royalBlue.withValues(alpha: 0.4),
+            color:
+                (isLive
+                        ? MontfortColors.royalBlue
+                        : MontfortColors.textSecondary)
+                    .withValues(alpha: 0.4),
             blurRadius: 12,
           ),
         ],
@@ -407,8 +422,15 @@ class _BusMarker extends StatelessWidget {
       child: const Icon(
         Icons.directions_bus_rounded,
         color: Colors.white,
-        size: 28,
+        size: 26,
       ),
+    );
+
+    return AnimatedPulseBeacon(
+      color: MontfortColors.skyBlue,
+      size: 72,
+      active: isLive,
+      child: badge,
     );
   }
 }

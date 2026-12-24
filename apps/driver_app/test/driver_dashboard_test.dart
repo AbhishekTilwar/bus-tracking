@@ -41,12 +41,15 @@ void main() {
       );
 
       await tester.pumpWidget(
-        MaterialApp(
-          theme: MontfortTheme.light(),
-          home: DriverDashboardScreen(
-            controller: controller,
-            isDemoMode: true,
-            onSignOut: () {},
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: MaterialApp(
+            theme: MontfortTheme.light(),
+            home: DriverDashboardScreen(
+              controller: controller,
+              isDemoMode: true,
+              onSignOut: () {},
+            ),
           ),
         ),
       );
@@ -103,12 +106,15 @@ void main() {
       );
 
       await tester.pumpWidget(
-        MaterialApp(
-          theme: MontfortTheme.light(),
-          home: DriverDashboardScreen(
-            controller: controller,
-            isDemoMode: true,
-            onSignOut: () {},
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: MaterialApp(
+            theme: MontfortTheme.light(),
+            home: DriverDashboardScreen(
+              controller: controller,
+              isDemoMode: true,
+              onSignOut: () {},
+            ),
           ),
         ),
       );

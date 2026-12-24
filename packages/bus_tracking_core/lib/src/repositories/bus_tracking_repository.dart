@@ -175,6 +175,7 @@ class FirestoreBusTrackingRepository implements BusTrackingRepository {
     final childrenQuery = await _firestore
         .collection(FirestorePaths.childrenCollection(schoolId))
         .where('parentId', isEqualTo: parentId)
+        .where('schoolId', isEqualTo: schoolId)
         .get();
 
     final assignments = <ParentBusAssignment>[];
