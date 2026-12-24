@@ -1,0 +1,90 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isDriverOfSchool(schoolId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/schools/$(schoolId)/drivers/$(request.auth.uid));
+    }
+
+    function isParentOfSchool(schoolId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/schools/$(schoolId)/parents/$(request.auth.uid));
+    }
+
+    function isSchoolMember(schoolId) {
+      return isDriverOfSchool(schoolId) || isParentOfSchool(schoolId);
+    }
+
+    function isAssignedDriverForBus(schoolId, busId) {
+      return isDriverOfSchool(schoolId) &&
+        exists(/databases/$(database)/documents/schools/$(schoolId)/buses/$(busId)) &&
+        get(/databases/$(database)/documents/schools/$(schoolId)/buses/$(busId)).data.driverId == request.auth.uid &&
+        get(/databases/$(database)/documents/schools/$(schoolId)/buses/$(busId)).data.schoolId == schoolId;
+    }
+
+    function isParentAuthorizedForBus(schoolId, busId) {
+      return isParentOfSchool(schoolId) &&
+        (busId in get(/databases/$(database)/documents/schools/$(schoolId)/parents/$(request.auth.uid)).data.authorizedBusIds);
+    }
+
+    match /schools/{schoolId} {
+      allow read: if isSchoolMember(schoolId);
+      allow write: if false;
+
+      match /drivers/{driverId} {
+        allow read: if isSignedIn() && request.auth.uid == driverId;
+        allow write: if false;
+      }
+
+      match /parents/{parentId} {
+        allow read: if isSignedIn() && request.auth.uid == parentId;
+        allow write: if false;
+      }
+
+      match /children/{childId} {
+        allow read: if isParentOfSchool(schoolId) &&
+          resource.data.parentId == request.auth.uid &&
+          resource.data.schoolId == schoolId;
+        allow write: if false;
+      }
+
+      match /buses/{busId} {
+        allow read: if isAssignedDriverForBus(schoolId, busId) ||
+          isParentAuthorizedForBus(schoolId, busId);
+        // Drivers and parents can never change bus assignments.
+        allow write: if false;
+      }
+
+      match /live_locations/{busId} {
+        allow read: if isAssignedDriverForBus(schoolId, busId) ||
+          isParentAuthorizedForBus(schoolId, busId);
+
+        // Drivers can overwrite ONLY their assigned bus's single live_locations/{busId} document.
+        allow create, update: if isAssignedDriverForBus(schoolId, busId) &&
+          request.resource.data.driverId == request.auth.uid &&
+          request.resource.data.keys().hasOnly([
+            'latitude',
+            'longitude',
+            'speed',
+            'heading',
+            'updatedAt',
+            'tripStatus',
+            'driverId'
+          ]);
+
+        allow delete: if false;
+      }
+    }
+
+    // Deny everything else by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
