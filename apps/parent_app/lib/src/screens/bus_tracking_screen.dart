@@ -30,7 +30,9 @@ class _BusTrackingScreenState extends State<BusTrackingScreen>
   late final AnimationController _markerAnim;
 
   StreamSubscription<LiveLocation?>? _sub;
+  StreamSubscription<List<RoutePoint>>? _historySub;
   LiveLocation? _latestLocation;
+  List<RoutePoint> _routeHistory = const [];
   LatLng _fromPos = const LatLng(
     NagpurDemoRoute.schoolLat,
     NagpurDemoRoute.schoolLng,
@@ -97,11 +99,30 @@ class _BusTrackingScreenState extends State<BusTrackingScreen>
             });
           },
         );
+
+    _historySub = widget.repository
+        .watchRouteHistory(
+          schoolId: widget.schoolId,
+          busId: widget.assignment.bus.id,
+        )
+        .listen(
+          (history) {
+            if (!mounted) return;
+            setState(() => _routeHistory = history);
+          },
+          onError: (Object err) {
+            if (!mounted) return;
+            setState(() {
+              _streamError = 'Unable to load bus route history: $err';
+            });
+          },
+        );
   }
 
   @override
   void dispose() {
     _sub?.cancel();
+    _historySub?.cancel();
     _markerAnim.dispose();
     super.dispose();
   }
@@ -167,12 +188,26 @@ class _BusTrackingScreenState extends State<BusTrackingScreen>
                     initialZoom: 14.5,
                   ),
                   children: [
-                    TileLayer(
-                      urlTemplate:
-                          'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+                    const MontfortBasemapLayer(
                       userAgentPackageName: 'com.montfortnagpur.parent_app',
-                      maxNativeZoom: 16,
                     ),
+                    if (_routeHistory.length > 1)
+                      PolylineLayer(
+                        polylines: [
+                          Polyline(
+                            points: _routeHistory
+                                .map(
+                                  (point) =>
+                                      LatLng(point.latitude, point.longitude),
+                                )
+                                .toList(growable: false),
+                            color: MontfortColors.royalBlue.withValues(
+                              alpha: 0.75,
+                            ),
+                            strokeWidth: 5,
+                          ),
+                        ],
+                      ),
                     MarkerLayer(
                       markers: [
                         const Marker(

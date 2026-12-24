@@ -90,7 +90,7 @@ void main() {
     });
 
     test(
-      'overwrites the same live_locations document without creating history',
+      'overwrites live location and stores a rolling one-hour route',
       () async {
         await repo.upsertLiveLocation(
           schoolId: schoolId,
@@ -130,8 +130,74 @@ void main() {
         expect(collectionSnap.docs.first.id, 'bus_04');
         expect(collectionSnap.docs.first.data()['latitude'], 21.1325);
         expect(collectionSnap.docs.first.data()['longitude'], 79.0642);
+        final routePoints =
+            collectionSnap.docs.first.data()['routePoints'] as List;
+        expect(routePoints, hasLength(2));
+        expect(routePoints.last['latitude'], 21.1325);
+        expect(routePoints.last['longitude'], 79.0642);
       },
     );
+
+    test('prunes route points older than one hour', () async {
+      final baseTime = DateTime(2026, 12, 24, 8, 0);
+      await repo.upsertLiveLocation(
+        schoolId: schoolId,
+        useServerTimestamp: false,
+        location: LiveLocation(
+          busId: 'bus_04',
+          latitude: 21.1165,
+          longitude: 79.0480,
+          speed: 20,
+          heading: 30,
+          updatedAt: baseTime,
+          tripStatus: TripStatus.active,
+          driverId: 'driver_1',
+        ),
+      );
+      await repo.upsertLiveLocation(
+        schoolId: schoolId,
+        useServerTimestamp: false,
+        location: LiveLocation(
+          busId: 'bus_04',
+          latitude: 21.1325,
+          longitude: 79.0642,
+          speed: 28,
+          heading: 45,
+          updatedAt: baseTime.add(const Duration(hours: 1)),
+          tripStatus: TripStatus.active,
+          driverId: 'driver_1',
+        ),
+      );
+
+      final snap = await firestore
+          .doc(FirestorePaths.liveLocation(schoolId, 'bus_04'))
+          .get();
+      final routePoints = snap.data()!['routePoints'] as List;
+      expect(routePoints, hasLength(2));
+
+      await repo.upsertLiveLocation(
+        schoolId: schoolId,
+        useServerTimestamp: false,
+        location: LiveLocation(
+          busId: 'bus_04',
+          latitude: 21.1400,
+          longitude: 79.0700,
+          speed: 30,
+          heading: 50,
+          updatedAt: baseTime.add(const Duration(hours: 1, minutes: 1)),
+          tripStatus: TripStatus.active,
+          driverId: 'driver_1',
+        ),
+      );
+
+      final prunedSnap = await firestore
+          .doc(FirestorePaths.liveLocation(schoolId, 'bus_04'))
+          .get();
+      final prunedPoints = prunedSnap.data()!['routePoints'] as List;
+      expect(prunedPoints, hasLength(2));
+      expect(prunedPoints.first['latitude'], 21.1325);
+      expect(prunedPoints.last['latitude'], 21.1400);
+    });
 
     test(
       'rejects unauthorized driver attempting to update another bus',

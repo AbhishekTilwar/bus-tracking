@@ -75,8 +75,24 @@ service cloud.firestore {
             'heading',
             'updatedAt',
             'tripStatus',
-            'driverId'
+            'driverId',
+            'routePoints'
           ]);
+
+        allow update: if isAssignedDriverForBus(schoolId, busId) &&
+          request.resource.data.driverId == request.auth.uid &&
+          request.resource.data.keys().hasOnly([
+            'latitude',
+            'longitude',
+            'speed',
+            'heading',
+            'updatedAt',
+            'tripStatus',
+            'driverId',
+            'routePoints'
+          ]) &&
+          request.resource.data.routePoints is list &&
+          request.resource.data.routePoints.size() <= 1000;
 
         allow delete: if false;
       }

@@ -8,6 +8,7 @@ import '../models/child_student.dart';
 import '../models/driver_profile.dart';
 import '../models/live_location.dart';
 import '../models/parent_profile.dart';
+import '../models/route_point.dart';
 import '../models/trip_status.dart';
 import 'firestore_paths.dart';
 
@@ -54,6 +55,11 @@ abstract class BusTrackingRepository {
   });
 
   Stream<LiveLocation?> watchLiveLocation({
+    required String schoolId,
+    required String busId,
+  });
+
+  Stream<List<RoutePoint>> watchRouteHistory({
     required String schoolId,
     required String busId,
   });
@@ -129,12 +135,24 @@ class FirestoreBusTrackingRepository implements BusTrackingRepository {
       );
     }
 
-    await _firestore
-        .doc(FirestorePaths.liveLocation(schoolId, location.busId))
-        .set(
-          location.toFirestoreMap(useServerTimestamp: useServerTimestamp),
-          SetOptions(merge: true),
-        );
+    final liveLocationRef = _firestore.doc(
+      FirestorePaths.liveLocation(schoolId, location.busId),
+    );
+    await _firestore.runTransaction((transaction) async {
+      final existing = await transaction.get(liveLocationRef);
+      final existingPoints = _routePointsFromMap(existing.data());
+      final routePoints = _pruneRouteHistory([
+        ...existingPoints,
+        RoutePoint.fromLiveLocation(location),
+      ], location.updatedAt);
+
+      transaction.set(liveLocationRef, {
+        ...location.toFirestoreMap(useServerTimestamp: useServerTimestamp),
+        'routePoints': routePoints
+            .map((point) => point.toFirestoreMap())
+            .toList(growable: false),
+      }, SetOptions(merge: true));
+    });
   }
 
   @override
@@ -192,6 +210,17 @@ class FirestoreBusTrackingRepository implements BusTrackingRepository {
   }
 
   @override
+  Stream<List<RoutePoint>> watchRouteHistory({
+    required String schoolId,
+    required String busId,
+  }) {
+    return _firestore
+        .doc(FirestorePaths.liveLocation(schoolId, busId))
+        .snapshots()
+        .map((snap) => _routePointsFromMap(snap.data()));
+  }
+
+  @override
   Future<LiveLocation?> getLiveLocation({
     required String schoolId,
     required String busId,
@@ -223,6 +252,7 @@ class DemoBusTrackingRepository implements BusTrackingRepository {
       tripStatus: TripStatus.active,
       driverId: demoDriverId,
     );
+    _routeHistory = [RoutePoint.fromLiveLocation(_liveLocations[demoBusId]!)];
   }
 
   static const String demoSchoolId = 'montfort_nagpur';
@@ -237,8 +267,11 @@ class DemoBusTrackingRepository implements BusTrackingRepository {
   final Map<String, LiveLocation> _liveLocations = {};
   final StreamController<LiveLocation?> _controller =
       StreamController<LiveLocation?>.broadcast();
+  final StreamController<List<RoutePoint>> _historyController =
+      StreamController<List<RoutePoint>>.broadcast();
   Timer? _simTimer;
   int _waypointIndex = 0;
+  List<RoutePoint> _routeHistory = [];
 
   DriverProfile get _demoDriver => DriverProfile(
     id: demoDriverId,
@@ -296,6 +329,7 @@ class DemoBusTrackingRepository implements BusTrackingRepository {
         driverId: demoDriverId,
       );
       _liveLocations[demoBusId] = next;
+      _appendRoutePoint(RoutePoint.fromLiveLocation(next));
       if (!_controller.isClosed) {
         _controller.add(next);
       }
@@ -310,6 +344,7 @@ class DemoBusTrackingRepository implements BusTrackingRepository {
   void dispose() {
     stopRouteSimulation();
     _controller.close();
+    _historyController.close();
   }
 
   @override
@@ -349,6 +384,7 @@ class DemoBusTrackingRepository implements BusTrackingRepository {
       );
     }
     _liveLocations[location.busId] = location;
+    _appendRoutePoint(RoutePoint.fromLiveLocation(location));
     if (!_controller.isClosed) {
       _controller.add(location);
     }
@@ -392,10 +428,53 @@ class DemoBusTrackingRepository implements BusTrackingRepository {
   }
 
   @override
+  Stream<List<RoutePoint>> watchRouteHistory({
+    required String schoolId,
+    required String busId,
+  }) {
+    return Stream<List<RoutePoint>>.multi((multi) {
+      multi.add(List<RoutePoint>.unmodifiable(_routeHistory));
+      final sub = _historyController.stream.listen(multi.add);
+      multi.onCancel = sub.cancel;
+    });
+  }
+
+  @override
   Future<LiveLocation?> getLiveLocation({
     required String schoolId,
     required String busId,
   }) async {
     return _liveLocations[busId];
   }
+
+  void _appendRoutePoint(RoutePoint point) {
+    _routeHistory = _pruneRouteHistory([
+      ..._routeHistory,
+      point,
+    ], point.updatedAt);
+    if (!_historyController.isClosed) {
+      _historyController.add(List<RoutePoint>.unmodifiable(_routeHistory));
+    }
+  }
+}
+
+List<RoutePoint> _routePointsFromMap(Map<String, dynamic>? data) {
+  final rawPoints = data?['routePoints'];
+  if (rawPoints is! List) return const [];
+  return [
+    for (final rawPoint in rawPoints)
+      if (rawPoint is Map)
+        RoutePoint.fromMap(Map<String, dynamic>.from(rawPoint)),
+  ];
+}
+
+List<RoutePoint> _pruneRouteHistory(
+  List<RoutePoint> points,
+  DateTime currentTime,
+) {
+  final cutoff = currentTime.subtract(const Duration(hours: 1));
+  return [
+    for (final point in points)
+      if (!point.updatedAt.isBefore(cutoff)) point,
+  ];
 }
