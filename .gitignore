@@ -11,6 +11,8 @@ NomadMingle_refence/
 **/.pub-cache/
 **/.pub/
 **/build/
+**/node_modules/
+**/dist/
 **/.gradle/
 **/.idea/
 **/*.iml
