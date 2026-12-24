@@ -45,6 +45,7 @@ const SCHOOL_ID = process.env.SCHOOL_ID || 'montfort_nagpur';
 const BUS_ID = 'bus_04';
 const CHILD_ID = 'child_aarav';
 
+const ADMIN_EMAIL = process.env.TEST_ADMIN_EMAIL || 'admin@montfortnagpur.edu.in';
 const PARENT_EMAIL = process.env.TEST_PARENT_EMAIL || 'parent@montfortnagpur.edu.in';
 const DRIVER_EMAIL = process.env.TEST_DRIVER_EMAIL || 'driver@montfortnagpur.edu.in';
 const TEST_PASSWORD = process.env.TEST_USER_PASSWORD || 'Montfort@2026';
@@ -160,6 +161,14 @@ async function main() {
   const rulesetName = await deployFirestoreRules();
   console.log(`==> Deployed Firestore security rules: ${rulesetName}`);
 
+  const { user: adminUser, created: adminCreated } = await ensureUser(
+    ADMIN_EMAIL,
+    TEST_PASSWORD,
+    'Montfort Transport Admin',
+  );
+  await auth.setCustomUserClaims(adminUser.uid, { admin: true, schoolId: SCHOOL_ID });
+  console.log(`==> Admin user (${adminCreated ? 'created' : 'updated'}): ${adminUser.email} [uid=${adminUser.uid}]`);
+
   const { user: driverUser, created: driverCreated } = await ensureUser(
     DRIVER_EMAIL,
     TEST_PASSWORD,
@@ -189,6 +198,15 @@ async function main() {
     updatedAt: Timestamp.fromMillis(nowMs),
   }, { merge: true });
 
+  batch.set(db.doc(`schools/${SCHOOL_ID}/admins/${adminUser.uid}`), {
+    name: 'Montfort Transport Admin',
+    email: ADMIN_EMAIL,
+    schoolId: SCHOOL_ID,
+    role: 'admin',
+    hasAccess: true,
+    updatedAt: Timestamp.fromMillis(nowMs),
+  }, { merge: true });
+
   batch.set(db.doc(`schools/${SCHOOL_ID}/buses/${BUS_ID}`), {
     busNumber: 'MH-31-CB-0404 (Bus 04)',
     driverId: driverUser.uid,
@@ -203,6 +221,7 @@ async function main() {
     schoolId: SCHOOL_ID,
     assignedBusId: BUS_ID,
     phone: '+91 98230 11223',
+    hasAccess: true,
   });
 
   batch.set(db.doc(`schools/${SCHOOL_ID}/parents/${parentUser.uid}`), {
@@ -212,6 +231,7 @@ async function main() {
     childrenIds: [CHILD_ID],
     authorizedBusIds: [BUS_ID],
     phone: '+91 98231 44556',
+    hasAccess: true,
   });
 
   batch.set(db.doc(`schools/${SCHOOL_ID}/children/${CHILD_ID}`), {

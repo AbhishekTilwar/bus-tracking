@@ -7,18 +7,27 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isAdminOfSchool(schoolId) {
+      return isSignedIn() && (
+        request.auth.token.admin == true ||
+        exists(/databases/$(database)/documents/schools/$(schoolId)/admins/$(request.auth.uid))
+      );
+    }
+
     function isDriverOfSchool(schoolId) {
       return isSignedIn() &&
-        exists(/databases/$(database)/documents/schools/$(schoolId)/drivers/$(request.auth.uid));
+        exists(/databases/$(database)/documents/schools/$(schoolId)/drivers/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/schools/$(schoolId)/drivers/$(request.auth.uid)).data.get('hasAccess', true) == true;
     }
 
     function isParentOfSchool(schoolId) {
       return isSignedIn() &&
-        exists(/databases/$(database)/documents/schools/$(schoolId)/parents/$(request.auth.uid));
+        exists(/databases/$(database)/documents/schools/$(schoolId)/parents/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/schools/$(schoolId)/parents/$(request.auth.uid)).data.get('hasAccess', true) == true;
     }
 
     function isSchoolMember(schoolId) {
-      return isDriverOfSchool(schoolId) || isParentOfSchool(schoolId);
+      return isAdminOfSchool(schoolId) || isDriverOfSchool(schoolId) || isParentOfSchool(schoolId);
     }
 
     function isAssignedDriverForBus(schoolId, busId) {
@@ -35,34 +44,44 @@ service cloud.firestore {
 
     match /schools/{schoolId} {
       allow read: if isSchoolMember(schoolId);
-      allow write: if false;
+      allow write: if isAdminOfSchool(schoolId);
+
+      // Users can read their own admin record; nobody can self-promote from the client.
+      match /admins/{adminId} {
+        allow read: if isSignedIn() && request.auth.uid == adminId;
+        allow write: if false;
+      }
 
       match /drivers/{driverId} {
-        allow read: if isSignedIn() && request.auth.uid == driverId;
-        allow write: if false;
+        allow read: if isAdminOfSchool(schoolId) || (isSignedIn() && request.auth.uid == driverId);
+        allow write: if isAdminOfSchool(schoolId);
       }
 
       match /parents/{parentId} {
-        allow read: if isSignedIn() && request.auth.uid == parentId;
-        allow write: if false;
+        allow read: if isAdminOfSchool(schoolId) || (isSignedIn() && request.auth.uid == parentId);
+        allow write: if isAdminOfSchool(schoolId);
       }
 
       match /children/{childId} {
-        allow read: if isParentOfSchool(schoolId) &&
+        allow read: if isAdminOfSchool(schoolId) || (
+          isParentOfSchool(schoolId) &&
           resource.data.parentId == request.auth.uid &&
-          resource.data.schoolId == schoolId;
-        allow write: if false;
+          resource.data.schoolId == schoolId
+        );
+        allow write: if isAdminOfSchool(schoolId);
       }
 
       match /buses/{busId} {
-        allow read: if isAssignedDriverForBus(schoolId, busId) ||
+        allow read: if isAdminOfSchool(schoolId) ||
+          isAssignedDriverForBus(schoolId, busId) ||
           isParentAuthorizedForBus(schoolId, busId);
-        // Drivers and parents can never change bus assignments.
-        allow write: if false;
+        // Only school admins can create buses or change bus assignments.
+        allow write: if isAdminOfSchool(schoolId);
       }
 
       match /live_locations/{busId} {
-        allow read: if isAssignedDriverForBus(schoolId, busId) ||
+        allow read: if isAdminOfSchool(schoolId) ||
+          isAssignedDriverForBus(schoolId, busId) ||
           isParentAuthorizedForBus(schoolId, busId);
 
         // Drivers can overwrite ONLY their assigned bus's single live_locations/{busId} document.
@@ -94,7 +113,7 @@ service cloud.firestore {
           request.resource.data.routePoints is list &&
           request.resource.data.routePoints.size() <= 1000;
 
-        allow delete: if false;
+        allow delete: if isAdminOfSchool(schoolId);
       }
     }
 
